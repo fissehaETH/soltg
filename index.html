@@ -40,6 +40,8 @@
       color: #9ca3af;
       opacity: 1;
     }
+    button, [onclick], select { touch-action: manipulation; }
+    button:active { transition-duration: 80ms; }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -97,7 +99,7 @@
   </script>
 
   <!-- Floating Stock / Status Notification Banner -->
-  <div id="stockBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-4 py-2.5 rounded-2xl bg-amber-600 text-white text-xs font-bold shadow-xl pointer-events-none transition-all text-center">
+  <div id="stockBanner" class="hidden fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[100] max-w-[92vw] px-4 py-2.5 rounded-2xl bg-amber-600 text-white text-xs font-bold shadow-xl pointer-events-none transition-all text-center">
   </div>
 
   <!-- Header -->
@@ -198,8 +200,16 @@
 
   <!-- Catalog View (Grid Layout) -->
   <main id="catalogView" class="p-3">
-    <div id="loadingState" class="text-center py-12 hint-text text-sm">
-      Loading live materials &amp; stock...
+    <div id="loadingState" class="text-center py-2 hint-text text-sm" aria-live="polite">
+      <div class="text-xs mb-3">Loading live materials &amp; stock...</div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        <div class="card-surface rounded-2xl overflow-hidden border border-black/5 animate-pulse"><div class="aspect-[4/3] bg-black/10"></div><div class="p-2.5 space-y-2"><div class="h-2 w-1/3 rounded bg-black/10"></div><div class="h-3 w-4/5 rounded bg-black/10"></div><div class="h-3 w-1/2 rounded bg-black/10"></div><div class="h-8 rounded-xl bg-black/10 mt-2"></div></div></div>
+        <div class="card-surface rounded-2xl overflow-hidden border border-black/5 animate-pulse"><div class="aspect-[4/3] bg-black/10"></div><div class="p-2.5 space-y-2"><div class="h-2 w-1/3 rounded bg-black/10"></div><div class="h-3 w-4/5 rounded bg-black/10"></div><div class="h-3 w-1/2 rounded bg-black/10"></div><div class="h-8 rounded-xl bg-black/10 mt-2"></div></div></div>
+        <div class="card-surface rounded-2xl overflow-hidden border border-black/5 animate-pulse"><div class="aspect-[4/3] bg-black/10"></div><div class="p-2.5 space-y-2"><div class="h-2 w-1/3 rounded bg-black/10"></div><div class="h-3 w-4/5 rounded bg-black/10"></div><div class="h-3 w-1/2 rounded bg-black/10"></div><div class="h-8 rounded-xl bg-black/10 mt-2"></div></div></div>
+        <div class="card-surface rounded-2xl overflow-hidden border border-black/5 animate-pulse"><div class="aspect-[4/3] bg-black/10"></div><div class="p-2.5 space-y-2"><div class="h-2 w-1/3 rounded bg-black/10"></div><div class="h-3 w-4/5 rounded bg-black/10"></div><div class="h-3 w-1/2 rounded bg-black/10"></div><div class="h-8 rounded-xl bg-black/10 mt-2"></div></div></div>
+        <div class="card-surface rounded-2xl overflow-hidden border border-black/5 animate-pulse"><div class="aspect-[4/3] bg-black/10"></div><div class="p-2.5 space-y-2"><div class="h-2 w-1/3 rounded bg-black/10"></div><div class="h-3 w-4/5 rounded bg-black/10"></div><div class="h-3 w-1/2 rounded bg-black/10"></div><div class="h-8 rounded-xl bg-black/10 mt-2"></div></div></div>
+        <div class="card-surface rounded-2xl overflow-hidden border border-black/5 animate-pulse"><div class="aspect-[4/3] bg-black/10"></div><div class="p-2.5 space-y-2"><div class="h-2 w-1/3 rounded bg-black/10"></div><div class="h-3 w-4/5 rounded bg-black/10"></div><div class="h-3 w-1/2 rounded bg-black/10"></div><div class="h-8 rounded-xl bg-black/10 mt-2"></div></div></div>
+      </div>
     </div>
     <div id="catalogList"></div>
   </main>
@@ -284,7 +294,7 @@
   </section>
 
   <!-- Checkout View -->
-  <section id="checkoutView" class="hidden fixed inset-0 z-10 h-full w-full overflow-y-auto overscroll-contain p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4" style="background:var(--app-bg, #f5f6f8);">
+  <section id="checkoutView" class="hidden fixed inset-0 z-[90] h-full w-full overflow-y-auto overscroll-contain p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4" style="background:var(--app-bg, #f5f6f8);">
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-bold">🧾 Review Order</h2>
       <button onclick="closeCheckout()" class="text-sm font-medium text-blue-500">
@@ -716,7 +726,7 @@
     function flashBanner(msg, colorClass = "bg-amber-600", hapticType = "warning", durationMs = 2400) {
       const el = document.getElementById("stockBanner");
       el.textContent = msg;
-      el.className = `fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-4 py-2.5 rounded-2xl ${colorClass} text-white text-xs font-bold shadow-xl pointer-events-none transition-all text-center`;
+      el.className = `fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[100] max-w-[92vw] px-4 py-2.5 rounded-2xl ${colorClass} text-white text-xs font-bold shadow-xl pointer-events-none transition-all text-center`;
       if (tg && tg.HapticFeedback && hapticType) {
         tg.HapticFeedback.notificationOccurred(hapticType);
       }
@@ -1112,7 +1122,7 @@
       if (!isAdmin) return;
       const select = document.getElementById("admin-status-" + orderId);
       const status = select.value;
-      if (!confirm("Change order " + orderId + " to " + status + "?")) return;
+      if (!(await confirmAction("Change order " + orderId + " to " + status + "?"))) return;
       select.disabled = true;
       try {
         const result = await adminApi("admin_update_status", { orderId, status });
@@ -1351,6 +1361,12 @@
                 onclick="cancelRecentOrder('${safeOrderId}')"
                 class="mt-2 w-full py-2 rounded-lg text-xs font-bold bg-red-500/10 text-red-600 active:scale-95 transition">
                 ✕ Cancel Order (${formatCountdown(remainingSec)} left)
+              </button>
+            ` : ""}
+            ${(ord.status === "Delivered" || ord.status === "Cancelled") ? `
+              <button onclick="reorderPastOrder('${safeOrderId}')"
+                class="mt-2 w-full py-2 rounded-lg text-xs font-bold bg-blue-500/10 text-blue-600 active:scale-95 transition">
+                🔁 Reorder
               </button>
             ` : ""}
           </div>
@@ -1797,7 +1813,7 @@
             ` : `
               <div class="flex items-center gap-1 bg-black/5 rounded-xl p-1 shrink-0">
                 <button onclick="stepDraftVariant('${safeLabel}', -1)"
-                  class="w-7 h-7 rounded-lg bg-white/80 font-bold text-sm flex items-center justify-center active:scale-95 shadow-sm">
+                  class="w-9 h-9 rounded-lg bg-white/80 font-bold text-sm flex items-center justify-center active:scale-95 shadow-sm">
                   −
                 </button>
                 <input type="number" step="any" min="0" max="${maxForThis}" value="${qty}"
@@ -1806,7 +1822,7 @@
                   class="w-12 text-center font-bold text-xs bg-transparent focus:outline-none" />
                 <button onclick="stepDraftVariant('${safeLabel}', 1)"
                   ${remainingForThis <= 0 ? "disabled" : ""}
-                  class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center shadow-sm ${
+                  class="w-9 h-9 rounded-lg font-bold text-sm flex items-center justify-center shadow-sm ${
                     remainingForThis <= 0 ? "bg-black/10 hint-text opacity-50" : "accent-btn active:scale-95"
                   }">
                   +
@@ -2122,7 +2138,7 @@
           actionControlsHtml = `
             <div class="flex items-center justify-between gap-1 bg-black/5 rounded-xl p-1">
               <button onclick="updateSimpleQty('${safeId}', -1)"
-                class="w-7 h-7 rounded-lg bg-white/80 font-bold text-sm flex items-center justify-center active:scale-95 shadow-sm">
+                class="w-9 h-9 rounded-lg bg-white/80 font-bold text-sm flex items-center justify-center active:scale-95 shadow-sm">
                 −
               </button>
               <input type="number" step="any" min="0" max="${item.stock}" value="${totalInCart}"
@@ -2131,7 +2147,7 @@
                 class="w-full min-w-0 text-center font-bold text-xs bg-transparent focus:outline-none" />
               <button onclick="updateSimpleQty('${safeId}', 1)"
                 ${!canIncrementSimple ? "disabled" : ""}
-                class="w-7 h-7 rounded-lg font-bold text-sm flex items-center justify-center shadow-sm ${
+                class="w-9 h-9 rounded-lg font-bold text-sm flex items-center justify-center shadow-sm ${
                   !canIncrementSimple ? "bg-black/10 hint-text opacity-50" : "accent-btn active:scale-95"
                 }">
                 +
@@ -2231,13 +2247,13 @@
               <span class="font-semibold text-sm">${fmt(e.lineTotal)} ETB</span>
               <div class="flex items-center gap-1 bg-black/5 rounded-lg p-0.5">
                 <button onclick="updateCartLineQty('${safeKey}', -1)"
-                  class="w-6 h-6 rounded bg-white/80 font-bold text-xs flex items-center justify-center">
+                  class="w-8 h-8 rounded bg-white/80 font-bold text-xs flex items-center justify-center">
                   −
                 </button>
                 <span class="px-1.5 font-bold text-xs">${fmt(e.qty)}</span>
                 <button onclick="updateCartLineQty('${safeKey}', 1)"
                   ${!canIncrement ? "disabled" : ""}
-                  class="w-6 h-6 rounded font-bold text-xs flex items-center justify-center ${
+                  class="w-8 h-8 rounded font-bold text-xs flex items-center justify-center ${
                     !canIncrement ? "bg-black/10 hint-text opacity-50" : "accent-btn"
                   }">
                   +
