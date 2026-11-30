@@ -720,23 +720,26 @@
     }
 
     function showToast(msg) {
-      if (tg && tg.showAlert) tg.showAlert(msg);
-      else alert(msg);
+      const localized = currentLang === "am" ? (trAm(msg) || msg) : msg;
+      if (tg && tg.showAlert) tg.showAlert(localized);
+      else alert(localized);
     }
 
     function confirmAction(msg) {
+      const localized = currentLang === "am" ? (trAm(msg) || msg) : msg;
       return new Promise(resolve => {
         if (tg && tg.showConfirm) {
-          tg.showConfirm(msg, ok => resolve(Boolean(ok)));
+          tg.showConfirm(localized, ok => resolve(Boolean(ok)));
         } else {
-          resolve(window.confirm(msg));
+          resolve(window.confirm(localized));
         }
       });
     }
 
     function flashBanner(msg, colorClass = "bg-amber-600", hapticType = "warning", durationMs = 2400) {
       const el = document.getElementById("stockBanner");
-      el.textContent = msg;
+      const localized = currentLang === "am" ? (trAm(msg) || msg) : msg;
+      el.textContent = localized;
       el.className = `fixed top-[max(0.75rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[100] max-w-[92vw] px-4 py-2.5 rounded-2xl ${colorClass} text-white text-xs font-bold shadow-xl pointer-events-none transition-all text-center`;
       if (tg && tg.HapticFeedback && hapticType) {
         tg.HapticFeedback.notificationOccurred(hapticType);
@@ -1393,14 +1396,14 @@
     async function cancelRecentOrder(orderId) {
       if (cancellingOrderId) return;
 
-      const confirmed = await confirmAction(`Cancel order ${orderId}? `);
+      const confirmed = await confirmAction(`Cancel order ${orderId}?`);
       if (!confirmed) return;
 
       cancellingOrderId = orderId;
       const btn = document.querySelector(`[data-order-id="${CSS.escape(orderId)}"]`);
       if (btn) {
         btn.disabled = true;
-        btn.textContent = "Cancelling Order...";
+        btn.textContent = currentLang === "am" ? "ትዕዛዝ በመሰረዝ ላይ..." : "Cancelling Order...";
       }
 
       try {
@@ -2223,7 +2226,9 @@
       if (currentScreen === "catalog") {
         tg.MainButton.hide(); // the floating cart bar replaces the native "View Cart" button
       } else if (currentScreen === "checkout") {
-        tg.MainButton.setText(`Confirm Order • ${fmt(totalETB)} ETB`);
+        const confirmLabel = currentLang === "am" ? "ትዕዛዙን አረጋግጥ" : "Confirm Order";
+        const currLabel = currentLang === "am" ? "ብር" : "ETB";
+        tg.MainButton.setText(`${confirmLabel} • ${fmt(totalETB)} ${currLabel}`);
         tg.MainButton.show();
       }
     }
@@ -2318,7 +2323,7 @@
       isSubmitting = true;
       if (tg && tg.MainButton) tg.MainButton.showProgress();
       document.getElementById("fallbackSubmitBtn").disabled = true;
-      document.getElementById("fallbackSubmitBtn").textContent = "Submitting Order...";
+      document.getElementById("fallbackSubmitBtn").textContent = currentLang === "am" ? "ትዕዛዝ በመላክ ላይ..." : "Submitting Order...";
 
       try {
         const res = await fetch(API_URL, {
@@ -2361,7 +2366,7 @@
         isSubmitting = false;
         if (tg && tg.MainButton) tg.MainButton.hideProgress();
         document.getElementById("fallbackSubmitBtn").disabled = false;
-        document.getElementById("fallbackSubmitBtn").textContent = "Confirm & Place Order";
+        document.getElementById("fallbackSubmitBtn").textContent = currentLang === "am" ? "ትዕዛዙን አረጋግጥ" : "Confirm & Place Order";
       }
     }
 
@@ -2406,48 +2411,127 @@
     try { currentLang = localStorage.getItem(LANG_KEY) === "am" ? "am" : "en"; } catch (e) {}
 
     const AM_TEXT = {
-      "Live Catalog & Direct Site Delivery": "ቀጥታ ካታሎግ እና ወደ ሳይት ማድረስ",
-      "🏗️ Shop": "🏗️ ሱቅ", "🧾 My Orders": "🧾 ትዕዛዞቼ", "🛠 Admin": "🛠 አስተዳዳሪ",
-      "Search materials...": "ቁሳቁሶችን ይፈልጉ...", "⚙ Filter": "⚙ ማጣሪያ",
-      "Recommended": "የሚመከር", "Name: A to Z": "ስም: A እስከ Z",
-      "Price: Low to High": "ዋጋ: ከዝቅተኛ ወደ ከፍተኛ", "Price: High to Low": "ዋጋ: ከከፍተኛ ወደ ዝቅተኛ",
-      "Stock: Highest First": "ክምችት: ከፍተኛ መጀመሪያ",
-      "Refine materials": "ቁሳቁሶችን አጣራ", "Clear filters": "ማጣሪያ አጽዳ",
-      "Minimum price (ETB)": "ዝቅተኛ ዋጋ (ብር)", "Maximum price (ETB)": "ከፍተኛ ዋጋ (ብር)",
-      "No minimum": "ዝቅተኛ የለም", "No maximum": "ከፍተኛ የለም", "Stock availability": "ክምችት",
-      "All products": "ሁሉም ምርቶች", "In stock only": "ያሉት ብቻ", "Out of stock": "የሌሉ",
-      "Low stock (10 or less)": "አነስተኛ ክምችት (10 ወይም ያነሰ)", "Clear search": "ፍለጋ አጽዳ", "All": "ሁሉም",
-      "Loading live materials & stock...": "ቁሳቁሶች እና ክምችት በመጫን ላይ...",
-      "Select one or more options": "አንድ ወይም ከዚያ በላይ ይምረጡ", "Clear all": "ሁሉንም አጽዳ",
-      "No options selected": "ምንም አልተመረጠም", "Done": "ተጠናቋል", "Save Selection": "ምርጫ አስቀምጥ",
-      "+ Add": "+ አክል", "Select Options": "አማራጭ ምረጥ", "From": "ከ", "Sold Out": "አልቋል",
-      "No matching materials found.": "ምንም ቁሳቁስ አልተገኘም።", "View Cart": "ጋሪ ይመልከቱ",
-      "My Orders": "ትዕዛዞቼ", "↻ Refresh": "↻ አድስ", "Checking your orders...": "ትዕዛዞችዎን በማየት ላይ...",
-      "No orders yet": "እስካሁን ትዕዛዝ የለም",
-      "Once you place an order, you can track its live delivery status here.": "ትዕዛዝ ሲያዙ የማድረስ ሁኔታውን እዚህ መከታተል ይችላሉ።",
-      "Browse Materials": "ቁሳቁሶችን ይመልከቱ", "🔁 Reorder": "🔁 እንደገና እዘዝ",
-      "Pending": "በመጠባበቅ ላይ", "Confirmed": "ተረጋግጧል", "Out for Delivery": "ለማድረስ ወጥቷል",
-      "Delivered": "ደርሷል", "Cancelled": "ተሰርዟል", "On the way": "በመንገድ ላይ",
-      "Order progress": "የትዕዛዝ ሂደት", "Order cancelled": "ትዕዛዙ ተሰርዟል",
-      "This order will not proceed further": "ይህ ትዕዛዝ አይቀጥልም",
-      "🧾 Review Order": "🧾 ትዕዛዝ ገምግም", "← Back to Shop": "← ወደ ሱቅ ተመለስ",
-      "Estimated Total": "ግምታዊ ጠቅላላ", "📄 Share / Copy Proforma Quote": "📄 የዋጋ ዝርዝር አጋራ / ቅዳ",
-      "🚚 Delivery Details": "🚚 የማድረሻ ዝርዝር", "✓ Auto-saved": "✓ ተቀምጧል", "Clear": "አጽዳ",
-      "Full Name *": "ሙሉ ስም *", "Phone Number *": "ስልክ ቁጥር *", "Delivery Location / Site *": "የማድረሻ አድራሻ / ሳይት *",
-      "📍 Use GPS Pin": "📍 ጂፒኤስ ተጠቀም", "Site Notes (Optional)": "የሳይት ማስታወሻ (አማራጭ)",
-      "Your name": "ስምዎ", "e.g., 0911 00 00 00": "ለምሳሌ 0911 00 00 00",
-      "e.g., Hawassa, Tabor Sub-city, near main road": "ለምሳሌ ሀዋሳ፣ ታቦር ክ/ከተማ፣ ዋናው መንገድ አጠገብ",
-      "e.g., Truck access gate on east side": "ለምሳሌ በምስራቅ በኩል የጭነት መኪና መግቢያ በር",
-      "Confirm & Place Order": "አረጋግጥ እና እዘዝ", "Order Confirmed!": "ትዕዛዝዎ ተረጋግጧል!",
-      "🧾 Track Order Status": "🧾 ትዕዛዝ ተከታተል", "Place Another Order": "ሌላ ትዕዛዝ ይዘዙ"
+      // Header & Navigation
+      "Solomon Building Materials": "ሰለሞን የህንፃ መሣሪያዎች",
+      "Live Catalog & Direct Site Delivery": "የዕቃዎች ዝርዝር እና ቀጥታ ወደ ሳይት አቅርቦት",
+      "🏗️ Shop": "🏗️ መደብር",
+      "🧾 My Orders": "🧾 ትዕዛዞቼ",
+      "🛠 Admin": "🛠 አስተዳዳሪ",
+
+      // Search, Sort & Filters
+      "Search materials...": "የህንፃ መሣሪያዎችን ይፈልጉ...",
+      "⚙ Filter": "⚙ ማጣሪያ",
+      "Recommended": "ተመራጭ",
+      "Name: A to Z": "በስም: ከ A እስከ Z",
+      "Price: Low to High": "ዋጋ: ከዝቅተኛ ወደ ከፍተኛ",
+      "Price: High to Low": "ዋጋ: ከከፍተኛ ወደ ዝቅተኛ",
+      "Stock: Highest First": "ክምችት: ብዙ ያለው መጀመሪያ",
+      "Refine materials": "ቁሳቁሶችን ያጣሩ",
+      "Clear filters": "ማጣሪያውን ያጽዱ",
+      "Minimum price (ETB)": "ዝቅተኛ ዋጋ (ብር)",
+      "Maximum price (ETB)": "ከፍተኛ ዋጋ (ብር)",
+      "No minimum": "ዝቅተኛ ገደብ የለም",
+      "No maximum": "ከፍተኛ ገደብ የለም",
+      "Stock availability": "የክምችት ሁኔታ",
+      "All products": "ሁሉም ዕቃዎች",
+      "In stock only": "በክምችት ያሉ ብቻ",
+      "Out of stock": "ከክምችት ያለቁ",
+      "Low stock (10 or less)": "አነስተኛ ክምችት (10 እና ከዚያ በታች)",
+      "Clear search": "ፍለጋውን ያጽዱ",
+      "All": "ሁሉም",
+      "Loading products...": "ዕቃዎች በመጫን ላይ...",
+      "Loading live materials & stock...": "የዕቃዎች ዝርዝር እና ክምችት በመጫን ላይ...",
+
+      // Product Cards & Variant Modal
+      "Select one or more options": "አንድ ወይም ከዚያ በላይ አማራጭ ይምረጡ",
+      "Clear all": "ሁሉንም ያጽዱ",
+      "No options selected": "ምንም አማራጭ አልተመረጠም",
+      "Done": "ተጠናቋል",
+      "Save Selection": "ምርጫውን አስቀምጥ",
+      "+ Add": "+ ጨምር",
+      "Select Options": "አማራጭ ይምረጡ",
+      "From": "ከ",
+      "Sold Out": "አልቋል",
+      "No matching materials found.": "ከፍለጋዎ ጋር የሚዛመድ ዕቃ አልተገኘም።",
+      "View Cart": "ጋሪውን ይመልከቱ",
+      "+ Edit / add more options": "+ ተጨማሪ አማራጭ ያስተካክሉ / ይጨምሩ",
+
+      // My Orders & Statuses
+      "My Orders": "ትዕዛዞቼ",
+      "↻ Refresh": "↻ አድስ",
+      "Checking your orders...": "ትዕዛዞችዎን በማጣራት ላይ...",
+      "No orders yet": "እስካሁን ምንም ትዕዛዝ የለም",
+      "Once you place an order, you can track its live delivery status here.": "ትዕዛዝ ካስገቡ በኋላ የአቅርቦቱን ሂደት እዚህ በቀጥታ መከታተል ይችላሉ።",
+      "Browse Materials": "ዕቃዎችን ይመልከቱ",
+      "🔁 Reorder": "🔁 እንደገና ይዘዙ",
+      "Pending": "በመጠባበቅ ላይ",
+      "Confirmed": "ተረጋግጧል",
+      "Out for Delivery": "በመጫን ላይ / ወደ ሳይት ተልኳል",
+      "Delivered": "ደርሷል",
+      "Cancelled": "ተሰርዟል",
+      "On the way": "በመንገድ ላይ",
+      "Order progress": "የትዕዛዝ ሂደት",
+      "Order cancelled": "ትዕዛዙ ተሰርዟል",
+      "This order will not proceed further": "ይህ ትዕዛዝ ተሰርዟል፤ አይቀጥልም",
+
+      // Checkout & Delivery Form
+      "🧾 Review Order": "🧾 ትዕዛዝዎን ይገምግሙ",
+      "← Back to Shop": "← ወደ መደብር ይመለሱ",
+      "Estimated Total": "ጠቅላላ ግምታዊ ዋጋ",
+      "📄 Share / Copy Proforma Quote": "📄 ፕሮፎርማ አጋራ / ቅዳ",
+      "🚚 Delivery Details": "🚚 የማድረሻ ዝርዝር",
+      "✓ Auto-saved": "✓ ተቀምጧል",
+      "Clear": "አጽዳ",
+      "Full Name *": "ሙሉ ስም *",
+      "Phone Number *": "ስልክ ቁጥር *",
+      "Delivery Location / Site *": "የማድረሻ ቦታ / ሳይት *",
+      "📍 Use GPS Pin": "📍 የጂፒኤስ መገኛ ተጠቀም",
+      "Site Notes (Optional)": "ተጨማሪ ማስታወሻ (አማራጭ)",
+      "Your name": "ሙሉ ስምዎን ያስገቡ",
+      "e.g., 0911 00 00 00": "ለምሳሌ፦ 0911 00 00 00",
+      "e.g., Hawassa, Tabor Sub-city, near main road": "ለምሳሌ፦ ሀዋሳ፣ ታቦር ክ/ከተማ፣ ዋናው አስፋልት አጠገብ",
+      "e.g., Truck access gate on east side": "ለምሳሌ፦ የጭነት መኪና መግቢያ በር በምስራቅ በኩል ነው",
+      "Confirm & Place Order": "ትዕዛዙን አረጋግጥ",
+      "Submitting Order...": "ትዕዛዝ በመላክ ላይ...",
+
+      // Order Success View
+      "Order Confirmed!": "ትዕዛዝዎ ተረጋግጧል!",
+      "🧾 Track Order Status": "🧾 የትዕዛዙን ሂደት ይከታተሉ",
+      "Place Another Order": "ሌላ ትዕዛዝ ይዘዙ",
+
+      // Toasts, Alerts & Banners
+      "Please enter a valid phone number and delivery location.": "እባክዎ ትክክለኛ ስልክ ቁጥር እና የማድረሻ ቦታ ያስገቡ።",
+      "📍 GPS site location pin added!": "📍 የጂፒኤስ መገኛ ቦታ ታክሏል!",
+      "📋 Proforma quote copied! Paste into Telegram or WhatsApp.": "📋 የፕሮፎርማ ዋጋ ዝርዝር ተቀድቷል! በቴሌግራም ወይም በዋትስአፕ መላክ ይችላሉ።",
+      "GPS location is not supported on this device or browser.": "ይህ ስልክ ወይም ብራውዘር የጂፒኤስ አገልግሎትን አይደግፍም።",
+      "Could not get GPS coordinates. Please enable Location services and try again.": "የጂፒኤስ መገኛ ማግኘት አልተቻለም። እባክዎ የስልክዎን Location አብርተው እንደገና ይሞክሩ።",
+      "Location permission denied. Please allow location access in your phone/Telegram settings.": "የመገኛ ቦታ ፈቃድ ተከልክሏል። እባክዎ በስልክዎ ወይም በቴሌግራም ቅንብር (Settings) ውስጥ Location ይፍቀዱ።",
+      "GPS timed out. Move near an open area or type your site landmark manually.": "የጂፒኤስ ፍለጋ ጊዜው አልፏል። ክፍት ቦታ ላይ ሆነው ይሞክሩ ወይም አድራሻውን በጽሑፍ ያስገቡ።",
+      "None of the items from this past order are currently in stock.": "በዚህ የቀድሞ ትዕዛዝ ውስጥ የነበሩ ዕቃዎች በአሁኑ ጊዜ በክምችት የሉም።"
     };
+
     const AM_RULES = [
-      [/^(\d+) item\(s\)$/, "$1 ዕቃ"], [/^(\d+) items?$/, "$1 ዕቃ"], [/^(\d+) options?$/, "$1 አማራጮች"],
-      [/^Showing (\d+) of (\d+) materials$/, "ከ$2 ቁሳቁሶች $1 ይታያሉ"], [/^Edit \((\d+) options?\)$/, "አርም ($1)"],
-      [/^([\d,.]+) ETB$/, "$1 ብር"], [/^ETB \/ (.+)$/, "ብር / $1"],
+      [/^(\d+) item\(s\)$/, "$1 ዕቃ"],
+      [/^1 item$/, "1 ዕቃ"],
+      [/^(\d+) items?$/, "$1 ዕቃዎች"],
+      [/^1 option$/, "1 አማራጭ"],
+      [/^(\d+) options?$/, "$1 አማራጮች"],
+      [/^Showing (\d+) of (\d+) materials$/, "ከ$2 ዕቃዎች ውስጥ $1 ይታያሉ"],
+      [/^Edit \((\d+) options?\)$/, "አስተካክል ($1)"],
+      [/^([\d,.]+) ETB$/, "$1 ብር"],
+      [/^ETB \/ (.+)$/, "ብር / $1"],
+      [/^\(([\d,.]+) max\)$/, "(ቢበዛ $1)"],
+      [/^([\d,.]+) (.+) left$/, "$1 $2 ቀርቷል"],
+      [/^Total across options: ([\d,.]+) (.+)$/, "ጠቅላላ ክምችት: $1 $2"],
+      [/^Total stock: ([\d,.]+) (.+) • ([\d,.]+) remaining$/, "ጠቅላላ ክምችት: $1 $2 • $3 ቀርቷል"],
       [/^✕ Cancel Order \((.+) left\)$/, "✕ ትዕዛዝ ሰርዝ ($1 ቀርቷል)"],
-      [/^Save to Cart \(.+\) • ([\d,.]+) ETB$/, "ወደ ጋሪ አስቀምጥ • $1 ብር"]
+      [/^Save to Cart \(.+\) • ([\d,.]+) ETB$/, "ወደ ጋሪ አስቀምጥ • $1 ብር"],
+      [/^Only ([\d,.]+) (.+) available$/, "ያለው ክምችት $1 $2 ብቻ ነው"],
+      [/^Max available: ([\d,.]+) (.+)$/, "ከፍተኛው ክምችት: $1 $2"],
+      [/^Cancel order (.+)\?$/, "ትዕዛዝ $1 ይሰረዝ?"],
+      [/^Order (.+) has been cancelled\.$/, "ትዕዛዝ $1 ተሰርዟል።"]
     ];
+
     const amOrig = new WeakMap(); // text node -> { orig, tr }
 
     function trAm(s) {
@@ -2519,6 +2603,7 @@
       } else {
         restoreEnglish();
       }
+      updateMainButton();
     }
     function toggleLang() {
       setLang(currentLang === "am" ? "en" : "am");
