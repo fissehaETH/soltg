@@ -15,7 +15,7 @@
     html, body {
       background-color: #f8fafc !important;
       color: #18181b !important;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Ethiopic", sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
     body {
@@ -42,6 +42,7 @@
     }
     button, [onclick], select { touch-action: manipulation; }
     button:active { transition-duration: 80ms; }
+    #mainHeader.compact #brandRow { display: none; }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -104,7 +105,7 @@
 
   <!-- Header -->
   <header id="mainHeader" class="sticky top-0 z-20 card-surface border-b border-black/10 px-4 pt-3 pb-2.5 shadow-sm">
-    <div class="flex items-center justify-between">
+    <div id="brandRow" class="flex items-center justify-between">
       <div class="flex min-w-0 items-center gap-3">
         <img
           src="https://drive.google.com/thumbnail?id=1AGLPONcz6U4OLCGYItvaaIxraryI6bvy&amp;sz=w256"
@@ -117,9 +118,13 @@
           <p class="text-xs hint-text">Live Catalog &amp; Direct Site Delivery</p>
         </div>
       </div>
-      <button id="cartBadgeBtn" onclick="openCheckout()" class="hidden accent-btn px-3 py-1.5 rounded-full text-xs font-semibold shadow">
-        🛒 <span id="headerCartCount">0</span>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="langBtn" type="button" onclick="toggleLang()" aria-label="Change language"
+          class="px-2.5 py-1.5 rounded-full text-xs font-bold bg-black/5 border border-black/10 active:scale-95 transition">አማ</button>
+        <button id="cartBadgeBtn" onclick="openCheckout()" class="hidden accent-btn px-3 py-1.5 rounded-full text-xs font-semibold shadow">
+          🛒 <span id="headerCartCount">0</span>
+        </button>
+      </div>
     </div>
 
     <!-- Navigation Tabs -->
@@ -213,6 +218,14 @@
     </div>
     <div id="catalogList"></div>
   </main>
+
+  <!-- Floating Cart Bar -->
+  <button id="floatingCart" type="button" onclick="openCheckout()"
+    class="hidden fixed left-3 right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 accent-btn rounded-2xl px-4 py-3.5 shadow-2xl flex items-center justify-between active:scale-95 transition">
+    <span id="floatingCartCount" class="text-sm font-bold">0 items</span>
+    <span class="text-sm font-bold">View Cart</span>
+    <span id="floatingCartTotal" class="text-sm font-bold">0 ETB</span>
+  </button>
 
   <!-- Multi-Variant Bottom-Sheet Modal -->
   <div id="variantModal" onclick="if (event.target === this) closeVariantModal();"
@@ -2187,6 +2200,13 @@
       const badgeBtn = document.getElementById("cartBadgeBtn");
       document.getElementById("headerCartCount").textContent = itemCount;
 
+      const floatBar = document.getElementById("floatingCart");
+      if (floatBar) {
+        floatBar.classList.toggle("hidden", !(itemCount > 0 && currentScreen === "catalog"));
+        document.getElementById("floatingCartCount").textContent = itemCount + (itemCount === 1 ? " item" : " items");
+        document.getElementById("floatingCartTotal").textContent = fmt(totalETB) + " ETB";
+      }
+
       if (itemCount > 0 && currentScreen === "catalog") {
         badgeBtn.classList.remove("hidden");
       } else {
@@ -2201,8 +2221,7 @@
       }
 
       if (currentScreen === "catalog") {
-        tg.MainButton.setText(`View Cart (${itemCount}) • ${fmt(totalETB)} ETB`);
-        tg.MainButton.show();
+        tg.MainButton.hide(); // the floating cart bar replaces the native "View Cart" button
       } else if (currentScreen === "checkout") {
         tg.MainButton.setText(`Confirm Order • ${fmt(totalETB)} ETB`);
         tg.MainButton.show();
@@ -2369,6 +2388,144 @@
       });
     }
 
+    /* ---------------------------------------------------------------
+       COMPACT HEADER ON SCROLL + AMHARIC / ENGLISH TOGGLE
+    ---------------------------------------------------------------- */
+    (function () {
+      const hdr = document.getElementById("mainHeader");
+      let compact = false;
+      window.addEventListener("scroll", () => {
+        const y = window.scrollY || 0;
+        if (!compact && y > 90) { compact = true; hdr.classList.add("compact"); }
+        else if (compact && y < 20) { compact = false; hdr.classList.remove("compact"); }
+      }, { passive: true });
+    })();
+
+    const LANG_KEY = "sol_lang";
+    let currentLang = "en";
+    try { currentLang = localStorage.getItem(LANG_KEY) === "am" ? "am" : "en"; } catch (e) {}
+
+    const AM_TEXT = {
+      "Live Catalog & Direct Site Delivery": "ቀጥታ ካታሎግ እና ወደ ሳይት ማድረስ",
+      "🏗️ Shop": "🏗️ ሱቅ", "🧾 My Orders": "🧾 ትዕዛዞቼ", "🛠 Admin": "🛠 አስተዳዳሪ",
+      "Search materials...": "ቁሳቁሶችን ይፈልጉ...", "⚙ Filter": "⚙ ማጣሪያ",
+      "Recommended": "የሚመከር", "Name: A to Z": "ስም: A እስከ Z",
+      "Price: Low to High": "ዋጋ: ከዝቅተኛ ወደ ከፍተኛ", "Price: High to Low": "ዋጋ: ከከፍተኛ ወደ ዝቅተኛ",
+      "Stock: Highest First": "ክምችት: ከፍተኛ መጀመሪያ",
+      "Refine materials": "ቁሳቁሶችን አጣራ", "Clear filters": "ማጣሪያ አጽዳ",
+      "Minimum price (ETB)": "ዝቅተኛ ዋጋ (ብር)", "Maximum price (ETB)": "ከፍተኛ ዋጋ (ብር)",
+      "No minimum": "ዝቅተኛ የለም", "No maximum": "ከፍተኛ የለም", "Stock availability": "ክምችት",
+      "All products": "ሁሉም ምርቶች", "In stock only": "ያሉት ብቻ", "Out of stock": "የሌሉ",
+      "Low stock (10 or less)": "አነስተኛ ክምችት (10 ወይም ያነሰ)", "Clear search": "ፍለጋ አጽዳ", "All": "ሁሉም",
+      "Loading live materials & stock...": "ቁሳቁሶች እና ክምችት በመጫን ላይ...",
+      "Select one or more options": "አንድ ወይም ከዚያ በላይ ይምረጡ", "Clear all": "ሁሉንም አጽዳ",
+      "No options selected": "ምንም አልተመረጠም", "Done": "ተጠናቋል", "Save Selection": "ምርጫ አስቀምጥ",
+      "+ Add": "+ አክል", "Select Options": "አማራጭ ምረጥ", "From": "ከ", "Sold Out": "አልቋል",
+      "No matching materials found.": "ምንም ቁሳቁስ አልተገኘም።", "View Cart": "ጋሪ ይመልከቱ",
+      "My Orders": "ትዕዛዞቼ", "↻ Refresh": "↻ አድስ", "Checking your orders...": "ትዕዛዞችዎን በማየት ላይ...",
+      "No orders yet": "እስካሁን ትዕዛዝ የለም",
+      "Once you place an order, you can track its live delivery status here.": "ትዕዛዝ ሲያዙ የማድረስ ሁኔታውን እዚህ መከታተል ይችላሉ።",
+      "Browse Materials": "ቁሳቁሶችን ይመልከቱ", "🔁 Reorder": "🔁 እንደገና እዘዝ",
+      "Pending": "በመጠባበቅ ላይ", "Confirmed": "ተረጋግጧል", "Out for Delivery": "ለማድረስ ወጥቷል",
+      "Delivered": "ደርሷል", "Cancelled": "ተሰርዟል", "On the way": "በመንገድ ላይ",
+      "Order progress": "የትዕዛዝ ሂደት", "Order cancelled": "ትዕዛዙ ተሰርዟል",
+      "This order will not proceed further": "ይህ ትዕዛዝ አይቀጥልም",
+      "🧾 Review Order": "🧾 ትዕዛዝ ገምግም", "← Back to Shop": "← ወደ ሱቅ ተመለስ",
+      "Estimated Total": "ግምታዊ ጠቅላላ", "📄 Share / Copy Proforma Quote": "📄 የዋጋ ዝርዝር አጋራ / ቅዳ",
+      "🚚 Delivery Details": "🚚 የማድረሻ ዝርዝር", "✓ Auto-saved": "✓ ተቀምጧል", "Clear": "አጽዳ",
+      "Full Name *": "ሙሉ ስም *", "Phone Number *": "ስልክ ቁጥር *", "Delivery Location / Site *": "የማድረሻ አድራሻ / ሳይት *",
+      "📍 Use GPS Pin": "📍 ጂፒኤስ ተጠቀም", "Site Notes (Optional)": "የሳይት ማስታወሻ (አማራጭ)",
+      "Your name": "ስምዎ", "e.g., 0911 00 00 00": "ለምሳሌ 0911 00 00 00",
+      "e.g., Hawassa, Tabor Sub-city, near main road": "ለምሳሌ ሀዋሳ፣ ታቦር ክ/ከተማ፣ ዋናው መንገድ አጠገብ",
+      "e.g., Truck access gate on east side": "ለምሳሌ በምስራቅ በኩል የጭነት መኪና መግቢያ በር",
+      "Confirm & Place Order": "አረጋግጥ እና እዘዝ", "Order Confirmed!": "ትዕዛዝዎ ተረጋግጧል!",
+      "🧾 Track Order Status": "🧾 ትዕዛዝ ተከታተል", "Place Another Order": "ሌላ ትዕዛዝ ይዘዙ"
+    };
+    const AM_RULES = [
+      [/^(\d+) item\(s\)$/, "$1 ዕቃ"], [/^(\d+) items?$/, "$1 ዕቃ"], [/^(\d+) options?$/, "$1 አማራጮች"],
+      [/^Showing (\d+) of (\d+) materials$/, "ከ$2 ቁሳቁሶች $1 ይታያሉ"], [/^Edit \((\d+) options?\)$/, "አርም ($1)"],
+      [/^([\d,.]+) ETB$/, "$1 ብር"], [/^ETB \/ (.+)$/, "ብር / $1"],
+      [/^✕ Cancel Order \((.+) left\)$/, "✕ ትዕዛዝ ሰርዝ ($1 ቀርቷል)"],
+      [/^Save to Cart \(.+\) • ([\d,.]+) ETB$/, "ወደ ጋሪ አስቀምጥ • $1 ብር"]
+    ];
+    const amOrig = new WeakMap(); // text node -> { orig, tr }
+
+    function trAm(s) {
+      const k = String(s).replace(/\s+/g, " ").trim();
+      if (!k) return null;
+      if (Object.prototype.hasOwnProperty.call(AM_TEXT, k)) return AM_TEXT[k];
+      for (const [re, out] of AM_RULES) if (re.test(k)) return k.replace(re, out);
+      return null;
+    }
+    function skipNode(n) {
+      const p = n.parentElement;
+      return !p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest("#adminView");
+    }
+    function translateTextNode(n) {
+      if (skipNode(n)) return;
+      const rec = amOrig.get(n);
+      const orig = rec && n.nodeValue === rec.tr ? rec.orig : n.nodeValue;
+      const tr = trAm(orig);
+      if (tr === null) return;
+      const lead = orig.match(/^\s*/)[0], trail = orig.match(/\s*$/)[0];
+      const out = lead + tr + trail;
+      amOrig.set(n, { orig: orig, tr: out });
+      if (n.nodeValue !== out) n.nodeValue = out;
+    }
+    function translatePlaceholder(el) {
+      if (el.closest("#adminView")) return;
+      if (!el.dataset.phEn) el.dataset.phEn = el.getAttribute("placeholder") || "";
+      const tr = trAm(el.dataset.phEn);
+      if (tr !== null) el.setAttribute("placeholder", tr);
+    }
+    function applyAmharic(root) {
+      if (root.nodeType === 3) { translateTextNode(root); return; }
+      if (root.nodeType !== 1) return;
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) translateTextNode(n);
+      if (root.hasAttribute("placeholder")) translatePlaceholder(root);
+      root.querySelectorAll("[placeholder]").forEach(translatePlaceholder);
+    }
+    function restoreEnglish() {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        const rec = amOrig.get(n);
+        if (rec && n.nodeValue === rec.tr) n.nodeValue = rec.orig;
+      }
+      document.querySelectorAll("[data-ph-en]").forEach(el => el.setAttribute("placeholder", el.dataset.phEn));
+    }
+
+    const langObserver = new MutationObserver(muts => {
+      langObserver.disconnect();
+      muts.forEach(m => {
+        if (m.type === "characterData") translateTextNode(m.target);
+        else m.addedNodes.forEach(applyAmharic);
+      });
+      if (currentLang === "am") langObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+
+    function setLang(lang) {
+      currentLang = lang === "am" ? "am" : "en";
+      try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) {}
+      document.documentElement.lang = currentLang;
+      const btn = document.getElementById("langBtn");
+      if (btn) btn.textContent = currentLang === "am" ? "EN" : "አማ";
+      langObserver.disconnect();
+      if (currentLang === "am") {
+        applyAmharic(document.body);
+        langObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+      } else {
+        restoreEnglish();
+      }
+    }
+    function toggleLang() {
+      setLang(currentLang === "am" ? "en" : "am");
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    }
+
+    setLang(currentLang);
     loadDeliveryProfile();
     checkAdminAccess();
     loadCatalog();
