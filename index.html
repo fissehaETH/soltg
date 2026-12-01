@@ -2516,7 +2516,7 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
         const productImages = getProductImages(item);
         const galleryId = "product-gallery-" + safeId;
         const mediaHtml = `
-          <div class="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+          <div onclick="${hasVariants ? `openVariantModal('${safeId}')` : ""}" class="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden ${hasVariants ? "cursor-pointer" : ""}">
             ${productImages.length ? `
               <div id="${galleryId}" class="flex w-full h-full overflow-x-auto snap-x snap-mandatory scroll-smooth" style="scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x" onscroll="updateProductGalleryDots(this)">
                 ${productImages.map((url, index) => `
@@ -2535,7 +2535,6 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
             ` : `
               <div class="w-full h-full flex items-center justify-center text-4xl">${fallbackIcon}</div>
             `}
-            <div onclick="${hasVariants ? `openVariantModal('${safeId}')` : ""}" class="absolute inset-0 ${hasVariants ? "cursor-pointer" : "pointer-events-none"}"></div>
             ${variantPillHtml}
             <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold backdrop-blur-md ${lowStock ? "bg-amber-500/90 text-white" : "bg-black/60 text-white"}">
               ${fmt(item.stock)} ${escapeHtml(item.unit)}
