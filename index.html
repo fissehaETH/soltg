@@ -1403,7 +1403,7 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
         if (hasStock) return o.label + ":" + (hasPrice ? o.price : "") + ":" + o.stock;
         if (hasPrice) return o.label + ":" + o.price;
         return o.label;
-      }).join("\\n");
+      }).join("\n");
     }
 
     function openEditCatalogItem(itemId) {
