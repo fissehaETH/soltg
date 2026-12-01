@@ -63,6 +63,27 @@
       animation: statusHighlight 1.6s ease-out;
     }
 
+    /* Product gallery: smooth horizontal slide + a subtle active-image reveal. */
+    .product-gallery-track {
+      scroll-behavior: smooth;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+    .product-gallery-slide {
+      scroll-snap-align: center;
+    }
+    .product-gallery-slide.is-active img {
+      animation: productSlideReveal 360ms cubic-bezier(.22,.8,.25,1) both;
+    }
+    @keyframes productSlideReveal {
+      from { opacity: .72; transform: translateX(16px) scale(.985); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .product-gallery-track { scroll-behavior: auto; }
+      .product-gallery-slide.is-active img { animation: none; }
+    }
+
     /* Use the full available viewport width for the shop catalog. */
     #catalogView {
       width: 100%;
@@ -2518,9 +2539,9 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
         const mediaHtml = `
           <div onclick="${hasVariants ? `openVariantModal('${safeId}')` : ""}" class="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden ${hasVariants ? "cursor-pointer" : ""}">
             ${productImages.length ? `
-              <div id="${galleryId}" class="flex w-full h-full overflow-x-auto snap-x snap-mandatory scroll-smooth" style="scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x" onscroll="updateProductGalleryDots(this)">
+              <div id="${galleryId}" class="product-gallery-track flex w-full h-full overflow-x-auto" style="scrollbar-width:none;touch-action:pan-x" onscroll="updateProductGalleryDots(this)">
                 ${productImages.map((url, index) => `
-                  <div class="relative w-full h-full shrink-0 snap-center">
+                  <div class="product-gallery-slide relative w-full h-full shrink-0">
                     <img src="${escapeHtml(url)}" alt="${escapeHtml(item.name)} — image ${index + 1}" loading="lazy" class="w-full h-full object-cover" onerror="this.style.opacity='.15'"/>
                   </div>
                 `).join("")}
@@ -2631,7 +2652,24 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
     function updateProductGalleryDots(gallery) {
       if (!gallery) return;
       const index = Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth));
+      const slides = gallery.querySelectorAll(".product-gallery-slide");
       const dots = gallery.parentElement.querySelectorAll(".product-gallery-dot");
+
+      slides.forEach((slide, slideIndex) => {
+        const isActive = slideIndex === index;
+        slide.classList.toggle("is-active", isActive);
+        if (isActive && gallery.dataset.activeIndex !== String(index)) {
+          // Restart the reveal animation only when a new image becomes active.
+          const image = slide.querySelector("img");
+          if (image) {
+            image.style.animation = "none";
+            void image.offsetWidth;
+            image.style.animation = "";
+          }
+        }
+      });
+      gallery.dataset.activeIndex = String(index);
+
       dots.forEach((dot, dotIndex) => {
         dot.classList.toggle("bg-white", dotIndex === index);
         dot.classList.toggle("bg-white/45", dotIndex !== index);
