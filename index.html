@@ -311,14 +311,11 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label for="newItemCategory" class="block text-[11px] font-semibold hint-text mb-1">Category *</label>
-            <input id="newItemCategory" required list="itemCategoryOptions" placeholder="Category" class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
-            <datalist id="itemCategoryOptions">
-              <option value="Cement & Concrete"></option><option value="Steel & Rebar"></option><option value="Aggregates & Sand"></option><option value="Blocks & Bricks"></option><option value="Plumbing & Pipes"></option><option value="Electrical"></option><option value="Paint & Finishing"></option><option value="Timber & Formwork"></option><option value="Hardware & Tools"></option><option value="Furniture Accessories"></option><option value="General"></option><option value="ማስቲሽ"></option>
-            </datalist>
+            <select id="newItemCategory" required class="w-full min-w-0 rounded-xl px-2 py-2.5 text-xs bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select category</option><option value="Cement & Concrete">Cement & Concrete</option><option value="Steel & Rebar">Steel & Rebar</option><option value="Aggregates & Sand">Aggregates & Sand</option><option value="Blocks & Bricks">Blocks & Bricks</option><option value="Plumbing & Pipes">Plumbing & Pipes</option><option value="Electrical">Electrical</option><option value="Paint & Finishing">Paint & Finishing</option><option value="Timber & Formwork">Timber & Formwork</option><option value="Hardware & Tools">Hardware & Tools</option><option value="Furniture Accessories">Furniture Accessories</option><option value="General">General</option><option value="ማስቲሽ">ማስቲሽ</option></select>
           </div>
           <div>
             <label for="newItemUnit" class="block text-[11px] font-semibold hint-text mb-1">Unit *</label>
-            <input id="newItemUnit" required maxlength="30" placeholder="bag, pcs, bar..." class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+            <select id="newItemUnit" required class="w-full min-w-0 rounded-xl px-2 py-2.5 text-xs bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select unit</option><option>Num</option><option>Kg</option><option>Littre</option><option>Gallon</option><option>pac</option><option>pcs</option><option>barrel</option><option>5kg</option><option>6kg</option><option>4kg</option><option>16kg</option><option>other</option></select>
           </div>
           <div>
             <label for="newItemPrice" class="block text-[11px] font-semibold hint-text mb-1">Base price (ETB) *</label>
@@ -363,8 +360,8 @@
           <input id="editItemId" type="hidden"/>
           <div><label for="editItemName" class="block text-[11px] font-semibold hint-text mb-1">Item name *</label><input id="editItemName" required maxlength="120" class="w-full rounded-xl px-3 py-2.5 text-sm bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"/></div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label for="editItemCategory" class="block text-[11px] font-semibold hint-text mb-1">Category *</label><input id="editItemCategory" required class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
-            <div><label for="editItemUnit" class="block text-[11px] font-semibold hint-text mb-1">Unit *</label><input id="editItemUnit" required maxlength="30" class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
+            <div><label for="editItemCategory" class="block text-[11px] font-semibold hint-text mb-1">Category *</label><select id="editItemCategory" required class="w-full min-w-0 rounded-xl px-2 py-2.5 text-xs bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select category</option><option value="Cement & Concrete">Cement & Concrete</option><option value="Steel & Rebar">Steel & Rebar</option><option value="Aggregates & Sand">Aggregates & Sand</option><option value="Blocks & Bricks">Blocks & Bricks</option><option value="Plumbing & Pipes">Plumbing & Pipes</option><option value="Electrical">Electrical</option><option value="Paint & Finishing">Paint & Finishing</option><option value="Timber & Formwork">Timber & Formwork</option><option value="Hardware & Tools">Hardware & Tools</option><option value="Furniture Accessories">Furniture Accessories</option><option value="General">General</option><option value="ማስቲሽ">ማስቲሽ</option></select></div>
+            <div><label for="editItemUnit" class="block text-[11px] font-semibold hint-text mb-1">Unit *</label><select id="editItemUnit" required class="w-full min-w-0 rounded-xl px-2 py-2.5 text-xs bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select unit</option><option>Num</option><option>Kg</option><option>Littre</option><option>Gallon</option><option>pac</option><option>pcs</option><option>barrel</option><option>5kg</option><option>6kg</option><option>4kg</option><option>16kg</option><option>other</option></select></div>
             <div><label for="editItemPrice" class="block text-[11px] font-semibold hint-text mb-1">Base price (ETB) *</label><input id="editItemPrice" required type="number" min="0.01" step="any" class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
             <div><label for="editItemStock" class="block text-[11px] font-semibold hint-text mb-1">Total stock *</label><input id="editItemStock" required type="number" min="0" step="any" class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
           </div>
@@ -1412,8 +1409,18 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
       if (!item) { showToast("Item not found. Refresh inventory and try again."); return; }
       document.getElementById("editItemId").value = item.id;
       document.getElementById("editItemName").value = item.name || "";
-      document.getElementById("editItemCategory").value = item.category || "General";
-      document.getElementById("editItemUnit").value = item.unit || "";
+      const categorySelect = document.getElementById("editItemCategory");
+      const unitSelect = document.getElementById("editItemUnit");
+      const existingCategory = String(item.category || "General");
+      const existingUnit = String(item.unit || "");
+      if (existingCategory && !Array.from(categorySelect.options).some(o => o.value === existingCategory)) {
+        categorySelect.add(new Option(existingCategory, existingCategory));
+      }
+      if (existingUnit && !Array.from(unitSelect.options).some(o => o.value === existingUnit)) {
+        unitSelect.add(new Option(existingUnit, existingUnit));
+      }
+      categorySelect.value = existingCategory;
+      unitSelect.value = existingUnit;
       document.getElementById("editItemPrice").value = item.price || "";
       document.getElementById("editItemStock").value = Number(item.stock) || 0;
       document.getElementById("editItemOptions").value = catalogOptionsToText(item);
