@@ -294,7 +294,7 @@
     <div id="adminSubTabs" class="grid grid-cols-3 gap-1.5 rounded-xl bg-black/5 p-1">
       <button id="adminTabRegister" type="button" onclick="switchAdminTab('register')" class="accent-btn rounded-lg px-1.5 py-2.5 text-[11px] sm:text-xs font-bold shadow-sm">＋ Register Item</button>
       <button id="adminTabCatalog" type="button" onclick="switchAdminTab('catalog')" class="rounded-lg px-1.5 py-2.5 text-[11px] sm:text-xs font-semibold hint-text">📦 Catalog Inventory</button>
-      <button id="adminTabOrders" type="button" onclick="switchAdminTab('orders')" class="rounded-lg px-1.5 py-2.5 text-[11px] sm:text-xs font-semibold hint-text">🧾 Order Status</button>
+      <button id="adminTabOrders" type="button" onclick="switchAdminTab(\'orders\')" class="relative rounded-lg px-1.5 py-2.5 text-[11px] sm:text-xs font-semibold hint-text">🧾 Order Status <span id="adminNewOrderBadge" class="hidden ml-1 align-middle rounded-full bg-red-600 px-1.5 py-0.5 text-[9px] leading-4 text-white font-bold">NEW</span></button>
     </div>
 
     <div id="adminRegisterPanel" class="space-y-3">
@@ -1135,11 +1135,16 @@
         await adminApi("admin_orders");
         isAdmin = true;
         document.getElementById("tabAdminBtn").classList.remove("hidden");
+        startAdminOrderNotifications();
         const mainTabs = document.getElementById("mainTabs");
         mainTabs.classList.remove("grid-cols-2");
         mainTabs.classList.add("grid-cols-3");
       } catch (e) {
         isAdmin = false;
+        if (adminOrderPollInterval) clearInterval(adminOrderPollInterval);
+        adminOrderPollInterval = null;
+        knownAdminOrderIds = null;
+        clearAdminOrderNotification();
         document.getElementById("tabAdminBtn").classList.add("hidden");
         const mainTabs = document.getElementById("mainTabs");
         mainTabs.classList.remove("grid-cols-3");
@@ -1213,12 +1218,93 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
     }
 
     let activeAdminTab = "register";
+    let adminOrderPollInterval = null;
+    let knownAdminOrderIds = null;
+    let unseenAdminOrderCount = 0;
+    let adminOrderPollBusy = false;
+
+    function showAdminNewOrderNotification(newOrders) {
+      if (!isAdmin || !newOrders.length) return;
+      unseenAdminOrderCount += newOrders.length;
+      const badge = document.getElementById("adminNewOrderBadge");
+      if (badge) {
+        badge.textContent = unseenAdminOrderCount > 99 ? "99+" : String(unseenAdminOrderCount);
+        badge.classList.remove("hidden");
+      }
+      const names = newOrders.slice(0, 3).map(o => o.orderId || "New order").join(", ");
+      const extra = newOrders.length > 3 ? " and " + (newOrders.length - 3) + " more" : "";
+      const message = "New order received: " + names + extra + ". Open Admin → Order Status.";
+      let toast = document.getElementById("adminNewOrderToast");
+      if (!toast) {
+        toast = document.createElement("button");
+        toast.id = "adminNewOrderToast";
+        toast.type = "button";
+        toast.className = "hidden fixed top-[max(1rem,env(safe-area-inset-top))] left-3 right-3 z-[120] rounded-2xl bg-blue-700 px-4 py-3 text-left text-sm font-semibold text-white shadow-2xl";
+        toast.onclick = () => {
+          toast.classList.add("hidden");
+          switchTab("admin");
+          switchAdminTab("orders");
+        };
+        document.body.appendChild(toast);
+      }
+      toast.textContent = "🔔 " + message;
+      toast.classList.remove("hidden");
+      if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
+      }
+      if (window.adminNewOrderToastTimer) clearTimeout(window.adminNewOrderToastTimer);
+      window.adminNewOrderToastTimer = setTimeout(() => toast.classList.add("hidden"), 9000);
+    }
+
+    async function checkForNewAdminOrders() {
+      if (!isAdmin || document.hidden || adminOrderPollBusy || !tgInitData) return;
+      adminOrderPollBusy = true;
+      try {
+        const data = await adminApi("admin_orders");
+        const latest = Array.isArray(data.orders) ? data.orders : [];
+        const ids = new Set(latest.map(o => String(o.orderId || "")).filter(Boolean));
+        if (knownAdminOrderIds === null) {
+          knownAdminOrderIds = ids;
+        } else {
+          const newOrders = latest.filter(o => o.orderId && !knownAdminOrderIds.has(String(o.orderId)));
+          ids.forEach(id => knownAdminOrderIds.add(id));
+          if (newOrders.length) {
+            showAdminNewOrderNotification(newOrders);
+            if (activeAdminTab === "orders" && currentScreen === "admin") {
+              adminOrders = latest;
+              renderAdminOrders();
+            }
+          }
+        }
+      } catch (e) {
+        // Ignore transient polling failures; the next interval retries.
+      } finally {
+        adminOrderPollBusy = false;
+      }
+    }
+
+    function startAdminOrderNotifications() {
+      if (adminOrderPollInterval) clearInterval(adminOrderPollInterval);
+      knownAdminOrderIds = null;
+      if (!isAdmin) return;
+      checkForNewAdminOrders();
+      adminOrderPollInterval = setInterval(checkForNewAdminOrders, 15000);
+    }
+
+    function clearAdminOrderNotification() {
+      unseenAdminOrderCount = 0;
+      const badge = document.getElementById("adminNewOrderBadge");
+      if (badge) badge.classList.add("hidden");
+      const toast = document.getElementById("adminNewOrderToast");
+      if (toast) toast.classList.add("hidden");
+    }
 
     function switchAdminTab(tab) {
       if (!isAdmin) return;
       const allowed = ["register", "catalog", "orders"];
       if (!allowed.includes(tab)) tab = "register";
       activeAdminTab = tab;
+      if (tab === "orders") clearAdminOrderNotification();
       const panels = {
         register: "adminRegisterPanel",
         catalog: "adminCatalogPanel",
