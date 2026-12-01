@@ -1239,7 +1239,7 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
           : "rounded-lg px-1.5 py-2.5 text-[11px] sm:text-xs font-semibold hint-text";
       });
       const refresh = document.getElementById("adminRefreshBtn");
-      if (refresh) refresh.textContent = "↻ Refresh " + ({register:"",catalog:"Inventory",orders:"Orders"}[tab]);
+      if (refresh) refresh.textContent = "↻ Refresh " + ({register:"",catalog:"",orders:"Orders"}[tab]);
       if (tab === "catalog") loadAdminCatalog();
       if (tab === "orders") loadAdminOrders();
       window.scrollTo(0, 0);
