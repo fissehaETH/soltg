@@ -332,8 +332,9 @@
           <p class="text-[10px] hint-text mt-1">If every option has its own stock, the total stock is calculated automatically from the options.</p>
         </div>
         <div>
-          <label for="newItemImage" class="block text-[11px] font-semibold hint-text mb-1">Image URL (optional)</label>
-          <input id="newItemImage" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2.5 text-xs bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+          <label for="newItemImage" class="block text-[11px] font-semibold hint-text mb-1">Product image URLs (optional)</label>
+          <textarea id="newItemImage" rows="3" placeholder="Paste one image URL per line&#10;https://example.com/image-1.jpg&#10;https://example.com/image-2.jpg" class="w-full rounded-xl px-3 py-2.5 text-xs bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <p class="text-[10px] hint-text mt-1">Add several image links, one per line. Customers can swipe or use arrows to view them.</p>
         </div>
         <button id="adminAddItemBtn" type="submit" class="w-full accent-btn rounded-xl py-3 text-sm font-bold shadow-sm">＋ Register Item</button>
         <p id="adminItemFormMessage" class="hidden text-xs rounded-xl p-2.5" aria-live="polite"></p>
@@ -366,7 +367,7 @@
             <div><label for="editItemStock" class="block text-[11px] font-semibold hint-text mb-1">Total stock *</label><input id="editItemStock" required type="number" min="0" step="any" class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
           </div>
           <div><label for="editItemOptions" class="block text-[11px] font-semibold hint-text mb-1">Options / variants (optional)</label><textarea id="editItemOptions" rows="4" placeholder="8mm: 650: 120&#10;10mm: 780: 80" class="w-full rounded-xl px-3 py-2.5 text-xs bg-slate-100"></textarea><p class="text-[10px] hint-text mt-1">One per line: Name:Price:Stock. Price and stock are optional. Use Name::Stock when only stock differs.</p></div>
-          <div><label for="editItemImage" class="block text-[11px] font-semibold hint-text mb-1">Image URL (optional)</label><input id="editItemImage" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
+          <div><label for="editItemImage" class="block text-[11px] font-semibold hint-text mb-1">Product image URLs (optional)</label><textarea id="editItemImage" rows="3" placeholder="One image URL per line" class="w-full rounded-xl px-3 py-2.5 text-xs bg-slate-100"></textarea><p class="text-[10px] hint-text mt-1">Add several image links, one per line.</p></div>
           <p id="adminEditItemMessage" class="hidden text-xs rounded-xl p-2.5" aria-live="polite"></p>
           <div class="flex gap-2 pt-1"><button type="button" onclick="closeEditCatalogItem()" class="flex-1 rounded-xl py-3 text-sm font-semibold bg-black/5">Cancel</button><button id="adminEditItemBtn" type="submit" class="flex-1 accent-btn rounded-xl py-3 text-sm font-bold">Save Changes</button></div>
         </form>
@@ -1380,7 +1381,7 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
             ? '<div class="text-[10px] hint-text mt-1">' + item.options.map(o => escapeHtml(o.label) + ': ' + fmt(o.price) + ' ETB' + (o.hasOwnStock ? ' · ' + fmt(o.stock) + ' stock' : '')).join(' · ') + '</div>'
             : "";
           return '<article class="rounded-xl border border-black/10 p-3 flex items-start gap-3">' +
-            (item.imageUrl ? '<img src="' + escapeHtml(item.imageUrl) + '" alt="" class="w-12 h-12 rounded-lg object-cover bg-slate-100 shrink-0" onerror="this.style.display=\'none\'"/>' : '') +
+            (getProductImages(item).length ? '<img src="' + escapeHtml(getProductImages(item)[0]) + '" alt="" class="w-12 h-12 rounded-lg object-cover bg-slate-100 shrink-0" onerror="this.style.display=\'none\'"/>' : '') +
             '<div class="min-w-0 flex-1"><div class="font-semibold text-xs">' + escapeHtml(item.name) + '</div>' +
             '<div class="text-[10px] hint-text mt-0.5">' + escapeHtml(item.category) + ' · ' + fmt(item.price) + ' ETB / ' + escapeHtml(item.unit) + '</div>' +
             optionsText + '<div class="mt-1.5 flex items-center gap-2 flex-wrap"><span class="text-[10px] font-bold px-2 py-1 rounded-full ' + statusClass + '">' + (stock > 0 ? 'Available' : 'Out of Stock') + '</span><span class="text-[10px] hint-text">' + fmt(stock) + ' ' + escapeHtml(item.unit) + '</span></div></div><button type="button" onclick="openEditCatalogItem(\'' + escapeHtml(item.id) + '\')" class="shrink-0 rounded-lg bg-blue-500/10 text-blue-700 px-3 py-2 text-[11px] font-bold">✏️ Edit</button></article>';
@@ -2422,6 +2423,13 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
       return { totalETB, itemCount: lineCount, entries };
     }
 
+    function getProductImages(item) {
+      const raw = Array.isArray(item && item.images)
+        ? item.images
+        : String((item && item.imageUrl) || "").split(/[\r\n]+/);
+      return [...new Set(raw.map(value => String(value || "").trim()).filter(value => /^https?:\/\//i.test(value)))];
+    }
+
     function renderCatalog() {
       const query = document.getElementById("searchInput").value.toLowerCase().trim();
       const container = document.getElementById("catalogList");
@@ -2505,28 +2513,31 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
           ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600/90 text-white shadow-sm">${item.options.length} options</span>`
           : "";
 
-        const mediaHtml = item.imageUrl ? `
-          <div onclick="${hasVariants ? `openVariantModal('${safeId}')` : ""}" class="relative w-full aspect-[4/3] bg-black/5 overflow-hidden flex items-center justify-center ${hasVariants ? "cursor-pointer" : ""}">
-            <img
-              src="${escapeHtml(item.imageUrl)}"
-              alt="${escapeHtml(item.name)}"
-              loading="lazy"
-              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              class="w-full h-full object-cover"
-            />
-            <div style="display:none" class="w-full h-full items-center justify-center text-3xl">
-              ${fallbackIcon}
-            </div>
+        const productImages = getProductImages(item);
+        const galleryId = "product-gallery-" + safeId;
+        const mediaHtml = `
+          <div class="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+            ${productImages.length ? `
+              <div id="${galleryId}" class="flex w-full h-full overflow-x-auto snap-x snap-mandatory scroll-smooth" style="scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x" onscroll="updateProductGalleryDots(this)">
+                ${productImages.map((url, index) => `
+                  <div class="relative w-full h-full shrink-0 snap-center">
+                    <img src="${escapeHtml(url)}" alt="${escapeHtml(item.name)} — image ${index + 1}" loading="lazy" class="w-full h-full object-cover" onerror="this.style.opacity='.15'"/>
+                  </div>
+                `).join("")}
+              </div>
+              ${productImages.length > 1 ? `
+                <button type="button" aria-label="Previous product image" onclick="event.stopPropagation();slideProductGallery('${safeId}',-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/55 text-white text-lg flex items-center justify-center shadow">‹</button>
+                <button type="button" aria-label="Next product image" onclick="event.stopPropagation();slideProductGallery('${safeId}',1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/55 text-white text-lg flex items-center justify-center shadow">›</button>
+                <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-black/35 px-2 py-1" aria-label="Image position">
+                  ${productImages.map((_, index) => `<span class="product-gallery-dot w-1.5 h-1.5 rounded-full ${index === 0 ? "bg-white" : "bg-white/45"}"></span>`).join("")}
+                </div>
+              ` : ""}
+            ` : `
+              <div class="w-full h-full flex items-center justify-center text-4xl">${fallbackIcon}</div>
+            `}
+            <div onclick="${hasVariants ? `openVariantModal('${safeId}')` : ""}" class="absolute inset-0 ${hasVariants ? "cursor-pointer" : "pointer-events-none"}"></div>
             ${variantPillHtml}
             <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold backdrop-blur-md ${lowStock ? "bg-amber-500/90 text-white" : "bg-black/60 text-white"}">
-              ${fmt(item.stock)} ${escapeHtml(item.unit)}
-            </span>
-          </div>
-        ` : `
-          <div onclick="${hasVariants ? `openVariantModal('${safeId}')` : ""}" class="relative w-full aspect-[4/3] bg-black/5 flex items-center justify-center text-4xl ${hasVariants ? "cursor-pointer" : ""}">
-            ${fallbackIcon}
-            ${variantPillHtml}
-            <span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold ${lowStock ? "bg-amber-500 text-white" : "bg-black/60 text-white"}">
               ${fmt(item.stock)} ${escapeHtml(item.unit)}
             </span>
           </div>
@@ -2610,6 +2621,22 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
           </div>
         `;
       }).join("");
+    }
+
+    function slideProductGallery(itemId, direction) {
+      const gallery = document.getElementById("product-gallery-" + itemId);
+      if (!gallery) return;
+      gallery.scrollBy({ left: direction * gallery.clientWidth, behavior: "smooth" });
+    }
+
+    function updateProductGalleryDots(gallery) {
+      if (!gallery) return;
+      const index = Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth));
+      const dots = gallery.parentElement.querySelectorAll(".product-gallery-dot");
+      dots.forEach((dot, dotIndex) => {
+        dot.classList.toggle("bg-white", dotIndex === index);
+        dot.classList.toggle("bg-white/45", dotIndex !== index);
+      });
     }
 
     function updateMainButton() {
