@@ -353,6 +353,28 @@
       <div id="adminCatalogList" class="space-y-2"></div>
     </div>
     </div>
+    <div id="adminEditItemModal" class="hidden fixed inset-0 z-[80] bg-black/50 p-3 flex items-end sm:items-center justify-center" onclick="if(event.target===this) closeEditCatalogItem()">
+      <div class="card-surface w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between gap-3">
+          <div><h3 class="font-bold text-base">✏️ Edit Catalog Item</h3><p class="text-[11px] hint-text">Changes are saved to the live inventory.</p></div>
+          <button type="button" onclick="closeEditCatalogItem()" class="w-8 h-8 rounded-full bg-black/10 font-bold">✕</button>
+        </div>
+        <form id="adminEditItemForm" onsubmit="submitEditCatalogItem(event)" class="space-y-2.5">
+          <input id="editItemId" type="hidden"/>
+          <div><label for="editItemName" class="block text-[11px] font-semibold hint-text mb-1">Item name *</label><input id="editItemName" required maxlength="120" class="w-full rounded-xl px-3 py-2.5 text-sm bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"/></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label for="editItemCategory" class="block text-[11px] font-semibold hint-text mb-1">Category *</label><input id="editItemCategory" required class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
+            <div><label for="editItemUnit" class="block text-[11px] font-semibold hint-text mb-1">Unit *</label><input id="editItemUnit" required maxlength="30" class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
+            <div><label for="editItemPrice" class="block text-[11px] font-semibold hint-text mb-1">Base price (ETB) *</label><input id="editItemPrice" required type="number" min="0.01" step="any" class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
+            <div><label for="editItemStock" class="block text-[11px] font-semibold hint-text mb-1">Total stock *</label><input id="editItemStock" required type="number" min="0" step="any" class="w-full min-w-0 rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
+          </div>
+          <div><label for="editItemOptions" class="block text-[11px] font-semibold hint-text mb-1">Options / variants (optional)</label><textarea id="editItemOptions" rows="4" placeholder="8mm: 650: 120&#10;10mm: 780: 80" class="w-full rounded-xl px-3 py-2.5 text-xs bg-slate-100"></textarea><p class="text-[10px] hint-text mt-1">One per line: Name:Price:Stock. Price and stock are optional. Use Name::Stock when only stock differs.</p></div>
+          <div><label for="editItemImage" class="block text-[11px] font-semibold hint-text mb-1">Image URL (optional)</label><input id="editItemImage" type="url" placeholder="https://..." class="w-full rounded-xl px-3 py-2.5 text-xs bg-slate-100"/></div>
+          <p id="adminEditItemMessage" class="hidden text-xs rounded-xl p-2.5" aria-live="polite"></p>
+          <div class="flex gap-2 pt-1"><button type="button" onclick="closeEditCatalogItem()" class="flex-1 rounded-xl py-3 text-sm font-semibold bg-black/5">Cancel</button><button id="adminEditItemBtn" type="submit" class="flex-1 accent-btn rounded-xl py-3 text-sm font-bold">Save Changes</button></div>
+        </form>
+      </div>
+    </div>
     <div id="adminOrdersPanel" class="hidden space-y-3">
     <div id="adminStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
     <div class="flex gap-2">
@@ -1349,6 +1371,7 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
       try {
         const data = await adminApi("admin_catalog");
         const items = data.items || [];
+        window.adminCatalogItems = items;
         if (!items.length) {
           container.innerHTML = '<div class="text-center py-4 hint-text text-xs">No catalog items registered yet.</div>';
           return;
@@ -1363,12 +1386,87 @@ const statusOptions = [o.status, ...(NEXT[o.status] || [])];
             (item.imageUrl ? '<img src="' + escapeHtml(item.imageUrl) + '" alt="" class="w-12 h-12 rounded-lg object-cover bg-slate-100 shrink-0" onerror="this.style.display=\'none\'"/>' : '') +
             '<div class="min-w-0 flex-1"><div class="font-semibold text-xs">' + escapeHtml(item.name) + '</div>' +
             '<div class="text-[10px] hint-text mt-0.5">' + escapeHtml(item.category) + ' · ' + fmt(item.price) + ' ETB / ' + escapeHtml(item.unit) + '</div>' +
-            optionsText + '<div class="mt-1.5 flex items-center gap-2"><span class="text-[10px] font-bold px-2 py-1 rounded-full ' + statusClass + '">' + (stock > 0 ? 'Available' : 'Out of Stock') + '</span><span class="text-[10px] hint-text">' + fmt(stock) + ' ' + escapeHtml(item.unit) + '</span></div></div></article>';
+            optionsText + '<div class="mt-1.5 flex items-center gap-2 flex-wrap"><span class="text-[10px] font-bold px-2 py-1 rounded-full ' + statusClass + '">' + (stock > 0 ? 'Available' : 'Out of Stock') + '</span><span class="text-[10px] hint-text">' + fmt(stock) + ' ' + escapeHtml(item.unit) + '</span></div></div><button type="button" onclick="openEditCatalogItem(\'' + escapeHtml(item.id) + '\')" class="shrink-0 rounded-lg bg-blue-500/10 text-blue-700 px-3 py-2 text-[11px] font-bold">✏️ Edit</button></article>';
         }).join("");
       } catch (e) {
         container.innerHTML = '<div class="rounded-xl bg-red-50 text-red-700 p-3 text-xs">' + escapeHtml(e.message) + '</div>';
       } finally {
         loading.classList.add("hidden");
+      }
+    }
+
+    function catalogOptionsToText(item) {
+      if (!Array.isArray(item.options) || !item.options.length) return "";
+      return item.options.map(o => {
+        const hasPrice = !!o.hasOwnPrice || Number(o.price) !== Number(item.price);
+        const hasStock = !!o.hasOwnStock;
+        if (hasStock) return o.label + ":" + (hasPrice ? o.price : "") + ":" + o.stock;
+        if (hasPrice) return o.label + ":" + o.price;
+        return o.label;
+      }).join("\\n");
+    }
+
+    function openEditCatalogItem(itemId) {
+      if (!isAdmin) return;
+      const item = (window.adminCatalogItems || []).find(x => String(x.id) === String(itemId));
+      if (!item) { showToast("Item not found. Refresh inventory and try again."); return; }
+      document.getElementById("editItemId").value = item.id;
+      document.getElementById("editItemName").value = item.name || "";
+      document.getElementById("editItemCategory").value = item.category || "General";
+      document.getElementById("editItemUnit").value = item.unit || "";
+      document.getElementById("editItemPrice").value = item.price || "";
+      document.getElementById("editItemStock").value = Number(item.stock) || 0;
+      document.getElementById("editItemOptions").value = catalogOptionsToText(item);
+      document.getElementById("editItemImage").value = item.imageUrl || "";
+      const message = document.getElementById("adminEditItemMessage");
+      message.className = "hidden";
+      message.textContent = "";
+      document.getElementById("adminEditItemModal").classList.remove("hidden");
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeEditCatalogItem() {
+      document.getElementById("adminEditItemModal").classList.add("hidden");
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    async function submitEditCatalogItem(event) {
+      if (event) event.preventDefault();
+      if (!isAdmin) return;
+      const button = document.getElementById("adminEditItemBtn");
+      const message = document.getElementById("adminEditItemMessage");
+      const item = {
+        id: document.getElementById("editItemId").value,
+        name: document.getElementById("editItemName").value.trim(),
+        category: document.getElementById("editItemCategory").value.trim(),
+        unit: document.getElementById("editItemUnit").value.trim(),
+        price: document.getElementById("editItemPrice").value,
+        stock: document.getElementById("editItemStock").value,
+        options: document.getElementById("editItemOptions").value,
+        imageUrl: document.getElementById("editItemImage").value.trim()
+      };
+      if (!item.id || !item.name || !item.category || !item.unit || !(Number(item.price) > 0) || !(Number(item.stock) >= 0)) {
+        showToast("Complete all required fields with a valid price and stock.");
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "Saving...";
+      message.className = "hidden";
+      try {
+        const result = await adminApi("admin_update_item", item);
+        message.textContent = "✓ " + (result.message || "Catalog item updated successfully.");
+        message.className = "block text-xs rounded-xl p-2.5 bg-emerald-50 text-emerald-700";
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        await Promise.all([loadAdminCatalog(), loadCatalog()]);
+        setTimeout(closeEditCatalogItem, 500);
+        showToast("Catalog item updated.");
+      } catch (e) {
+        message.textContent = e.message || "Could not update catalog item.";
+        message.className = "block text-xs rounded-xl p-2.5 bg-red-50 text-red-700";
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Save Changes";
       }
     }
 
